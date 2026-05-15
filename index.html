@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Heimval</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: 'Segoe UI', system-ui, sans-serif; }
+    canvas { display: block; }
+
+    #blocker {
+      position: fixed; inset: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(0,0,0,0.6);
+      cursor: pointer;
+    }
+    #blocker .content {
+      text-align: center; color: #fff;
+    }
+    #blocker h1 {
+      font-size: 4rem; font-weight: 900;
+      background: linear-gradient(135deg, #ffd700, #ff6b35, #c0392b);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: none;
+      letter-spacing: 0.15em;
+      margin-bottom: 0.35em;
+    }
+    #blocker .subtitle {
+      font-size: 1.1rem; color: #a0a0a0; margin-bottom: 2rem;
+      letter-spacing: 0.2em; text-transform: uppercase;
+    }
+    #blocker .play-btn {
+      display: inline-block; padding: 16px 64px;
+      font-size: 1.3rem; font-weight: 700;
+      background: linear-gradient(135deg, #2d5a27, #4a8c3f);
+      color: #fff; border: 2px solid #6abf5a;
+      border-radius: 8px; cursor: pointer;
+      transition: all 0.25s;
+      letter-spacing: 0.1em;
+    }
+    #blocker .play-btn:hover {
+      transform: scale(1.05);
+      background: linear-gradient(135deg, #3a7a33, #5aa04a);
+      box-shadow: 0 0 30px rgba(106,191,90,0.4);
+    }
+    #blocker .hint {
+      margin-top: 1.5rem; font-size: 0.85rem; color: #666;
+    }
+
+    #hud {
+      position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    }
+    #crosshair {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 20px; height: 20px;
+    }
+    #crosshair::before, #crosshair::after {
+      content: ''; position: absolute; background: rgba(255,255,255,0.7);
+    }
+    #crosshair::before { width: 2px; height: 100%; left: 50%; transform: translateX(-50%); }
+    #crosshair::after { width: 100%; height: 2px; top: 50%; transform: translateY(-50%); }
+
+    #hotbar {
+      position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 4px; pointer-events: auto;
+    }
+    .hotbar-slot {
+      width: 56px; height: 56px; border: 2px solid rgba(255,255,255,0.3);
+      background: rgba(0,0,0,0.5); border-radius: 4px;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 0.75rem; position: relative;
+      transition: border-color 0.15s;
+    }
+    .hotbar-slot.active { border-color: #ffd700; background: rgba(0,0,0,0.7); }
+    .hotbar-slot .key {
+      position: absolute; top: 2px; left: 4px;
+      font-size: 0.6rem; color: rgba(255,255,255,0.4);
+    }
+    .hotbar-slot .count {
+      position: absolute; bottom: 2px; right: 4px;
+      font-size: 0.65rem; color: rgba(255,255,255,0.6);
+    }
+
+    #health-bar {
+      position: absolute; bottom: 100px; left: 30px;
+      width: 180px; height: 14px;
+      background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 7px; overflow: hidden;
+    }
+    #health-fill {
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, #c0392b, #e74c3c);
+      transition: width 0.3s;
+      border-radius: 7px;
+    }
+    #stamina-bar {
+      position: absolute; bottom: 82px; left: 30px;
+      width: 180px; height: 10px;
+      background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 5px; overflow: hidden;
+    }
+    #stamina-fill {
+      width: 100%; height: 100%;
+      background: linear-gradient(90deg, #27ae60, #2ecc71);
+      transition: width 0.3s;
+      border-radius: 5px;
+    }
+
+    #debug-overlay {
+      position: absolute; top: 10px; left: 10px;
+      color: rgba(255,255,255,0.5); font-size: 0.75rem;
+      font-family: monospace; pointer-events: none;
+      line-height: 1.5;
+    }
+    #interact-hint {
+      position: absolute; bottom: 50%; left: 50%; transform: translate(-50%, 80px);
+      color: #ffd700; font-size: 1rem; font-weight: 600;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+      opacity: 0; transition: opacity 0.2s;
+      text-align: center; pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="blocker">
+    <div class="content">
+      <h1>HEIMVAL</h1>
+      <div class="subtitle">A Valheim Tribute</div>
+      <div class="play-btn" id="play-btn">ENTER THE WORLD</div>
+      <div class="hint">WASD — Move &nbsp;·&nbsp; Shift — Sprint &nbsp;·&nbsp; E — Interact<br>
+      1-8 — Hotbar &nbsp;·&nbsp; B — Build &nbsp;·&nbsp; I — Inventory &nbsp;·&nbsp; ESC — Menu</div>
+    </div>
+  </div>
+
+  <div id="hud" style="display:none;">
+    <div id="crosshair"></div>
+    <div id="hotbar"></div>
+    <div id="health-bar"><div id="health-fill"></div></div>
+    <div id="stamina-bar"><div id="stamina-fill"></div></div>
+    <div id="debug-overlay"></div>
+    <div id="interact-hint"></div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
